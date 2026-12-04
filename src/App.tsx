@@ -2,6 +2,10 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { AppLayout } from '@/components/layout/app-layout'
 import { RequireAuth, RequirePermission } from '@/components/layout/guards'
 import { AdminsPage } from '@/pages/admins-page'
+import { BrandsPage } from '@/pages/brands-page'
+import { CategoriesPage } from '@/pages/categories-page'
+import { ProductEditPage } from '@/pages/product-edit-page'
+import { ProductsPage } from '@/pages/products-page'
 import { DashboardPage } from '@/pages/dashboard-page'
 import { LoginPage } from '@/pages/login-page'
 import { NotFoundPage } from '@/pages/not-found-page'
@@ -23,6 +27,38 @@ const router = createBrowserRouter([
         element: (
           <RequirePermission permission="users:read">
             <UsersPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'categories',
+        element: (
+          <RequirePermission permission="categories:read">
+            <CategoriesPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'brands',
+        element: (
+          <RequirePermission permission="brands:read">
+            <BrandsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'products',
+        element: (
+          <RequirePermission permission="products:read">
+            <ProductsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'products/:id',
+        element: (
+          <RequirePermission permission="products:read">
+            <ProductEditPage />
           </RequirePermission>
         ),
       },

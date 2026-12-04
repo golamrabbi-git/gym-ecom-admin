@@ -27,3 +27,7 @@ export const errorMessage = (err: unknown) => {
 
 /** Field-level errors from a 400 response, for react-hook-form's setError. */
 export const fieldErrors = (err: unknown): FieldError[] => (err instanceof ApiError ? err.details : [])
+
+const taka = new Intl.NumberFormat('en-BD', { maximumFractionDigits: 0 })
+/** 21990 -> "৳21,990" */
+export const formatTaka = (amount: number) => `৳${taka.format(amount)}`

@@ -29,6 +29,9 @@ Start the API first (`yarn dev` in `../express-app`). Sign in with the super adm
 - **Permission-aware UI**: sidebar items, pages and actions only appear when the admin has the permission (`users:read`, `admins:create`, ...). The API enforces the same rules.
 - **Dashboard**: user / suspended / admin counts and your permissions.
 - **Users**: search (name, phone, email), status filter, pagination; suspend / activate, remove avatar, delete.
+- **Products**: list with search (title, slug or SKU) and status/category/brand filters, price range, stock and status per product; activate/deactivate, feature/unfeature and delete from the row menu. The editor (`/products/new`, `/products/:id`) covers details, key features, the variants table (SKU, weight, flavour, price, compare-at price, stock, active; duplicate a row to add another flavour quickly), status, featured, brand and category. Images (up to 8, first is the main one) are added after the product is created; upload, reorder, alt text and delete save immediately.
+- **Categories**: nested tree of categories and subcategories (expand/collapse, search by title or slug); create, edit, move under another parent, add a subcategory, upload/replace/remove an image, delete (only once a category has no subcategories or products).
+- **Brands**: list with search; create, edit, upload/replace/remove a logo, delete (only while no product uses the brand).
 - **Admins**: search, create (role admin or support), suspend / activate, switch role, delete. The super admin and your own account are protected.
 - **Settings**: account details and change password (other sessions are signed out).
 - Light / dark theme, responsive layout with a mobile menu, toasts for every action.
@@ -41,7 +44,7 @@ src/
   App.tsx                  routes
   lib/
     api.ts                 fetch client, token storage, refresh-on-401
-    endpoints.ts           typed API calls (authApi, usersApi, adminsApi)
+    endpoints.ts           typed API calls (authApi, usersApi, adminsApi, categoriesApi, brandsApi, productsApi)
     auth.tsx               <AuthProvider>: session restore, login, logout
     auth-context.ts        useAuth() — status, admin, can(...permissions)
     types.ts               API response types

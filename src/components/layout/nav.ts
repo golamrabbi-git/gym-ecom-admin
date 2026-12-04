@@ -1,4 +1,4 @@
-import { LayoutDashboard, Settings, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
+import { FolderTree, Package, Tags, LayoutDashboard, Settings, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   to: string
@@ -12,6 +12,9 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/users', label: 'Users', icon: Users, permission: 'users:read' },
+  { to: '/products', label: 'Products', icon: Package, permission: 'products:read' },
+  { to: '/categories', label: 'Categories', icon: FolderTree, permission: 'categories:read' },
+  { to: '/brands', label: 'Brands', icon: Tags, permission: 'brands:read' },
   { to: '/admins', label: 'Admins', icon: ShieldCheck, permission: 'admins:read' },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]

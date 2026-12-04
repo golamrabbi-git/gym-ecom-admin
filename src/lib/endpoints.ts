@@ -1,5 +1,19 @@
 import { api } from './api'
-import type { AccessToken, AccountStatus, Admin, AdminRole, Paginated, User } from './types'
+import type {
+  AccessToken,
+  AccountStatus,
+  Admin,
+  AdminRole,
+  Brand,
+  Category,
+  CategoryNode,
+  Paginated,
+  Product,
+  ProductImage,
+  ProductStatus,
+  ProductVariant,
+  User,
+} from './types'
 
 export interface ListParams {
   page?: number
@@ -39,4 +53,95 @@ export const adminsApi = {
   update: (id: string, body: { name?: string; phone?: string | null; role?: CreateAdminInput['role']; status?: AccountStatus }) =>
     api<{ admin: Admin }>(`/admins/${id}`, { method: 'PATCH', body }),
   remove: (id: string) => api<void>(`/admins/${id}`, { method: 'DELETE' }),
+}
+
+export interface CategoryInput {
+  title: string
+  slug?: string
+  /** null removes it (update only). */
+  description?: string | null
+  /** null = top-level. */
+  parent?: string | null
+}
+
+export const categoriesApi = {
+  tree: () => api<{ categories: CategoryNode[] }>('/categories/tree'),
+  create: (body: CategoryInput) => api<{ category: Category }>('/categories', { method: 'POST', body }),
+  update: (id: string, body: Partial<CategoryInput>) =>
+    api<{ category: Category }>(`/categories/${id}`, { method: 'PATCH', body }),
+  /** Refused (409) while the category still has subcategories. */
+  remove: (id: string) => api<void>(`/categories/${id}`, { method: 'DELETE' }),
+  uploadImage: (id: string, file: File) => {
+    const form = new FormData()
+    form.append('image', file)
+    return api<{ category: Category }>(`/categories/${id}/image`, { method: 'PUT', body: form })
+  },
+  removeImage: (id: string) => api<{ category: Category }>(`/categories/${id}/image`, { method: 'DELETE' }),
+}
+
+export interface BrandInput {
+  name: string
+  slug?: string
+  /** null removes it (update only). */
+  description?: string | null
+}
+
+export const brandsApi = {
+  list: (q?: string) => api<{ brands: Brand[] }>('/brands', { query: { q } }),
+  create: (body: BrandInput) => api<{ brand: Brand }>('/brands', { method: 'POST', body }),
+  update: (id: string, body: Partial<BrandInput>) => api<{ brand: Brand }>(`/brands/${id}`, { method: 'PATCH', body }),
+  /** Refused (409) while products use the brand. */
+  remove: (id: string) => api<void>(`/brands/${id}`, { method: 'DELETE' }),
+  uploadLogo: (id: string, file: File) => {
+    const form = new FormData()
+    form.append('logo', file)
+    return api<{ brand: Brand }>(`/brands/${id}/logo`, { method: 'PUT', body: form })
+  },
+  removeLogo: (id: string) => api<{ brand: Brand }>(`/brands/${id}/logo`, { method: 'DELETE' }),
+}
+
+/** A variant as sent to the API: `id` keeps an existing variant (omit it for a new one). */
+export type VariantInput = Omit<ProductVariant, 'id'> & { id?: string }
+
+export interface ProductInput {
+  title: string
+  slug?: string
+  brand: string
+  category: string
+  /** null removes it (update only). */
+  description?: string | null
+  keyFeatures?: string[]
+  variants: VariantInput[]
+  status?: ProductStatus
+  isFeatured?: boolean
+}
+
+export interface ProductListParams {
+  page?: number
+  limit?: number
+  q?: string
+  status?: ProductStatus
+  category?: string
+  brand?: string
+}
+
+export const productsApi = {
+  list: (params: ProductListParams) => api<Paginated<Product>>('/products', { query: { ...params } }),
+  get: (id: string) => api<{ product: Product }>(`/products/${id}`),
+  create: (body: ProductInput) => api<{ product: Product }>('/products', { method: 'POST', body }),
+  /** `variants`, when sent, replaces the whole list. */
+  update: (id: string, body: Partial<ProductInput>) =>
+    api<{ product: Product }>(`/products/${id}`, { method: 'PATCH', body }),
+  remove: (id: string) => api<void>(`/products/${id}`, { method: 'DELETE' }),
+  addImage: (id: string, file: File, alt = '') => {
+    const form = new FormData()
+    form.append('image', file)
+    if (alt) form.append('alt', alt)
+    return api<{ product: Product }>(`/products/${id}/images`, { method: 'POST', body: form })
+  },
+  /** Reorder or change alt text; must list exactly the current images. */
+  updateImages: (id: string, images: ProductImage[]) =>
+    api<{ product: Product }>(`/products/${id}/images`, { method: 'PATCH', body: { images } }),
+  removeImage: (id: string, index: number) =>
+    api<{ product: Product }>(`/products/${id}/images/${index}`, { method: 'DELETE' }),
 }
