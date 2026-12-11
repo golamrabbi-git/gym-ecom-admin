@@ -69,8 +69,9 @@ export const onSessionExpired = (listener: () => void) => {
 const COOKIE_MODE = { 'X-Auth-Mode': 'cookie' }
 
 // ---- Requests ----
-async function parse<T>(res: Response): Promise<T> {
+async function parse<T>(res: Response, as: 'json' | 'blob' = 'json'): Promise<T> {
   if (res.status === 204) return undefined as T
+  if (as === 'blob' && res.ok) return (await res.blob()) as T
   const text = await res.text()
   let body: unknown
   try {
@@ -121,9 +122,11 @@ interface RequestOptions {
   query?: Query
   /** Send the access token and retry once after refreshing on 401 (default true). */
   auth?: boolean
+  /** 'blob' for files such as PDFs (errors still come back as JSON). Default 'json'. */
+  as?: 'json' | 'blob'
 }
 
-export async function api<T>(path: string, { method = 'GET', body, query, auth = true }: RequestOptions = {}): Promise<T> {
+export async function api<T>(path: string, { method = 'GET', body, query, auth = true, as = 'json' }: RequestOptions = {}): Promise<T> {
   const url = new URL(BASE + path)
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value))
@@ -150,5 +153,24 @@ export async function api<T>(path: string, { method = 'GET', body, query, auth =
       expiredListeners.forEach((listener) => listener())
     }
   }
-  return parse<T>(res)
+  return parse<T>(res, as)
+}
+
+/**
+ * Shows a PDF in a new tab, or saves it. Pass a `tab` opened synchronously in the click handler
+ * (browsers block windows opened after an await); without one, or if it was blocked, the file is saved.
+ */
+export function showFile(blob: Blob, filename: string, tab?: Window | null) {
+  const url = URL.createObjectURL(blob)
+  if (tab && !tab.closed) {
+    tab.location.href = url
+  } else {
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

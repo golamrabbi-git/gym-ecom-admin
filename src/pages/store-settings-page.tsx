@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
 
 const taka = z
   .string()
@@ -28,8 +29,119 @@ export function StoreSettingsPage() {
   const { data, isPending, error } = useQuery({ queryKey: ['settings'], queryFn: async () => (await settingsApi.get()).settings })
   if (isPending) return <Skeleton className="h-80 max-w-3xl" />
   if (error || !data) return <p className="text-sm text-destructive">{errorMessage(error)}</p>
-  // Keyed by save time: the form restarts from the saved values after each save.
-  return <DeliveryForm key={data.updatedAt ?? 'defaults'} settings={data} />
+  // Each form is keyed by its saved values, so it restarts from them after its own save only.
+  return (
+    <div className="grid max-w-3xl gap-6">
+      <DeliveryForm key={JSON.stringify(data.delivery)} settings={data} />
+      <ProfileForm key={JSON.stringify(data.profile)} settings={data} />
+    </div>
+  )
+}
+
+const profileSchema = z.object({
+  name: z.string().trim().min(1, 'The store name is required').max(80, 'At most 80 characters'),
+  address: z.string().trim().max(200, 'At most 200 characters'),
+  phone: z.string().trim().max(40, 'At most 40 characters'),
+  email: z.union([z.literal(''), z.string().trim().email('Enter a valid email')]),
+  invoiceNote: z.string().trim().max(300, 'At most 300 characters'),
+})
+type ProfileValues = z.infer<typeof profileSchema>
+const PROFILE_FIELDS = ['name', 'address', 'phone', 'email', 'invoiceNote'] as const
+
+/** The store's details printed on invoices and packing slips. */
+function ProfileForm({ settings }: { settings: StoreSettings }) {
+  const { can } = useAuth()
+  const queryClient = useQueryClient()
+  const canEdit = can('settings:update')
+  const { profile } = settings
+  const {
+    register,
+    handleSubmit,
+    setError,
+    reset,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<ProfileValues>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: {
+      name: profile.name,
+      address: profile.address ?? '',
+      phone: profile.phone ?? '',
+      email: profile.email ?? '',
+      invoiceNote: profile.invoiceNote ?? '',
+    },
+  })
+
+  const onSubmit = async (values: ProfileValues) => {
+    try {
+      // Empty fields are cleared (not printed).
+      const { settings: saved } = await settingsApi.updateProfile({
+        name: values.name,
+        address: values.address || null,
+        phone: values.phone || null,
+        email: values.email || null,
+        invoiceNote: values.invoiceNote || null,
+      })
+      queryClient.setQueryData(['settings'], saved)
+      toast.success('Store details saved')
+    } catch (err) {
+      const known = fieldErrors(err).filter((d): d is { field: (typeof PROFILE_FIELDS)[number]; message: string } =>
+        (PROFILE_FIELDS as readonly string[]).includes(d.field),
+      )
+      known.forEach((d) => setError(d.field, { message: d.message }))
+      if (!known.length) setError('root', { message: errorMessage(err) })
+    }
+  }
+
+  const field = (name: (typeof PROFILE_FIELDS)[number], label: string, placeholder?: string) => (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={`profile-${name}`}>{label}</Label>
+      <Input id={`profile-${name}`} placeholder={placeholder} disabled={!canEdit} aria-invalid={!!errors[name]} {...register(name)} />
+      {errors[name] && <p className="text-sm text-destructive">{errors[name]?.message}</p>}
+    </div>
+  )
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <Card>
+        <CardHeader>
+          <CardTitle>Store details</CardTitle>
+          <CardDescription>Printed at the top of invoices and packing slips. Empty fields are left off.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-5 sm:grid-cols-2">
+          {field('name', 'Store name')}
+          {field('phone', 'Phone', '01700-000000')}
+          <div className="sm:col-span-2">{field('address', 'Address', 'House, road, area, city')}</div>
+          {field('email', 'Email', 'hello@yourstore.com')}
+          <div className="flex flex-col gap-2 sm:col-span-2">
+            <Label htmlFor="profile-invoiceNote">Note on invoices</Label>
+            <Textarea
+              id="profile-invoiceNote"
+              rows={2}
+              placeholder="e.g. Unopened items can be returned within 7 days of delivery."
+              disabled={!canEdit}
+              aria-invalid={!!errors.invoiceNote}
+              {...register('invoiceNote')}
+            />
+            {errors.invoiceNote && <p className="text-sm text-destructive">{errors.invoiceNote.message}</p>}
+          </div>
+          {errors.root && <p className="text-sm text-destructive sm:col-span-2">{errors.root.message}</p>}
+        </CardContent>
+        {canEdit && (
+          <CardFooter className="flex justify-end gap-2 border-t">
+            {isDirty && (
+              <Button type="button" variant="ghost" onClick={() => reset()} disabled={isSubmitting}>
+                Cancel
+              </Button>
+            )}
+            <Button type="submit" disabled={!isDirty || isSubmitting}>
+              {isSubmitting && <Loader2 className="animate-spin" />}
+              Save details
+            </Button>
+          </CardFooter>
+        )}
+      </Card>
+    </form>
+  )
 }
 
 function DeliveryForm({ settings }: { settings: StoreSettings }) {
@@ -85,7 +197,7 @@ function DeliveryForm({ settings }: { settings: StoreSettings }) {
   )
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid max-w-3xl gap-6">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <Card>
         <CardHeader>
           <CardTitle>Delivery charges</CardTitle>

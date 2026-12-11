@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ArrowLeft, Banknote, ImageIcon, Loader2, MapPin, MessageSquare, Phone, Truck, User } from 'lucide-react'
-import { ApiError } from '@/lib/api'
+import { ArrowLeft, Banknote, FileText, ImageIcon, Loader2, MapPin, MessageSquare, PackageCheck, Phone, Truck, User } from 'lucide-react'
+import { ApiError, showFile } from '@/lib/api'
 import { useAuth } from '@/lib/auth-context'
 import { ordersApi, type OrderUpdate } from '@/lib/endpoints'
 import { errorMessage, formatTaka } from '@/lib/format'
@@ -80,9 +80,15 @@ function OrderDetail({ order }: { order: Order }) {
           <OrderStatusBadge status={order.status} />
           <PaymentBadge status={order.paymentStatus} />
         </div>
-        <p className="text-sm text-muted-foreground">
-          Placed {formatDateTime(order.createdAt)} · Cash on delivery · {order.itemCount} {order.itemCount === 1 ? 'item' : 'items'}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">
+            Placed {formatDateTime(order.createdAt)} · Cash on delivery · {order.itemCount} {order.itemCount === 1 ? 'item' : 'items'}
+          </p>
+          <div className="flex gap-2">
+            <PdfButton number={order.number} kind="invoice" />
+            <PdfButton number={order.number} kind="packing-slip" />
+          </div>
+        </div>
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -433,5 +439,29 @@ function History({ order, canUpdate }: { order: Order; canUpdate: boolean }) {
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/** Opens the order's invoice or packing slip (a PDF) in a new tab, ready to print. */
+function PdfButton({ number, kind }: { number: string; kind: 'invoice' | 'packing-slip' }) {
+  const [loading, setLoading] = useState(false)
+  const open = async () => {
+    // Opened now, inside the click: a window opened after the download would be blocked.
+    const tab = window.open('', '_blank')
+    setLoading(true)
+    try {
+      showFile(await ordersApi.document(number, kind), `${kind}-${number}.pdf`, tab)
+    } catch (err) {
+      tab?.close()
+      toast.error(errorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+  return (
+    <Button variant="outline" size="sm" onClick={() => void open()} disabled={loading}>
+      {loading ? <Loader2 className="animate-spin" /> : kind === 'invoice' ? <FileText /> : <PackageCheck />}
+      {kind === 'invoice' ? 'Invoice' : 'Packing slip'}
+    </Button>
   )
 }

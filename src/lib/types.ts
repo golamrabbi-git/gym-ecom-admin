@@ -195,8 +195,19 @@ export interface DeliveryRates {
   freeOver: number
 }
 
+/** The store's details, printed on invoices and packing slips (null = not printed). */
+export interface StoreProfile {
+  name: string
+  address: string | null
+  phone: string | null
+  email: string | null
+  /** A line under the invoice totals, e.g. the return policy. */
+  invoiceNote: string | null
+}
+
 export interface StoreSettings {
   delivery: DeliveryRates
+  profile: StoreProfile
   /** null until someone saves the settings (the API's defaults apply). */
   updatedAt: string | null
   updatedBy: { id: string | null; name: string } | null

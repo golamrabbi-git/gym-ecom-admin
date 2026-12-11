@@ -15,6 +15,7 @@ import type {
   SalesReport,
   StockLevels,
   StockMovement,
+  StoreProfile,
   StoreSettings,
   Order,
   OrderList,
@@ -191,6 +192,9 @@ export const ordersApi = {
   get: (number: string) => api<{ order: Order }>(`/orders/${encodeURIComponent(number)}`),
   update: (number: string, body: OrderUpdate) =>
     api<{ order: Order }>(`/orders/${encodeURIComponent(number)}`, { method: 'PATCH', body }),
+  /** PDFs: the invoice, or the packing slip (what to pack and what the courier collects). */
+  document: (number: string, kind: 'invoice' | 'packing-slip') =>
+    api<Blob>(`/orders/${encodeURIComponent(number)}/${kind}`, { as: 'blob' }),
 }
 
 // ---- Store settings ----
@@ -199,6 +203,9 @@ export const settingsApi = {
   get: () => api<{ settings: StoreSettings }>('/settings'),
   /** Only the rates sent change. Applies to orders placed afterwards. */
   updateDelivery: (body: Partial<DeliveryRates>) => api<{ settings: StoreSettings }>('/settings/delivery', { method: 'PATCH', body }),
+  /** null or '' clears a field (the name can't be cleared). */
+  updateProfile: (body: Partial<Record<keyof StoreProfile, string | null>>) =>
+    api<{ settings: StoreSettings }>('/settings/profile', { method: 'PATCH', body }),
 }
 
 // ---- Reports and stock history ----
