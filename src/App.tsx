@@ -14,6 +14,7 @@ import { OrdersPage } from '@/pages/orders-page'
 import { SettingsPage } from '@/pages/settings-page'
 import { StoreSettingsPage } from '@/pages/store-settings-page'
 import { StockHistoryPage } from '@/pages/stock-history-page'
+import { CouponsPage } from '@/pages/coupons-page'
 import { UsersPage } from '@/pages/users-page'
 
 const router = createBrowserRouter([
@@ -87,6 +88,14 @@ const router = createBrowserRouter([
         element: (
           <RequirePermission permission="admins:read">
             <AdminsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'coupons',
+        element: (
+          <RequirePermission permission="coupons:read">
+            <CouponsPage />
           </RequirePermission>
         ),
       },

@@ -167,6 +167,8 @@ export interface Order {
   subtotal: number
   deliveryCharge: number
   discount: number
+  /** The coupon behind the discount, as it was when the order was placed. */
+  coupon: { code: string; type: CouponType; value: number } | null
   total: number
   trackingNumber: string | null
   stockReturned: boolean
@@ -251,4 +253,32 @@ export interface StockMovement {
   note: string | null
   by: { kind: 'customer' | 'admin' | 'system'; id: string | null; name: string | null }
   createdAt: string
+}
+
+// ---- Coupons ----
+
+export type CouponType = 'percent' | 'fixed'
+export type CouponState = 'active' | 'scheduled' | 'expired' | 'inactive'
+
+export interface Coupon {
+  id: string
+  code: string
+  description: string | null
+  /** percent: `value` % off the subtotal, capped at `maxDiscount`; fixed: `value` taka off. */
+  type: CouponType
+  value: number
+  maxDiscount: number | null
+  minSubtotal: number
+  /** Dhaka days (YYYY-MM-DD), both inclusive; null = no limit. */
+  startsOn: string | null
+  endsOn: string | null
+  /** null = unlimited. */
+  usageLimit: number | null
+  perCustomerLimit: number
+  /** Orders placed with it, not counting cancelled ones. */
+  usedCount: number
+  isActive: boolean
+  updatedBy: { id: string | null; name: string } | null
+  createdAt: string
+  updatedAt: string
 }

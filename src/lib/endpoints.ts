@@ -8,6 +8,9 @@ import type {
   Category,
   CategoryNode,
   DeliveryRates,
+  Coupon,
+  CouponState,
+  CouponType,
   MovementReason,
   SalesReport,
   StockLevels,
@@ -217,4 +220,29 @@ export const reportsApi = {
   sales: () => api<SalesReport>('/reports/sales'),
   stock: () => api<StockLevels>('/reports/stock'),
   movements: (params: StockMovementParams) => api<Paginated<StockMovement>>('/stock-movements', { query: { ...params } }),
+}
+
+// ---- Coupons ----
+
+export interface CouponInput {
+  code: string
+  description?: string | null
+  type: CouponType
+  value: number
+  /** null removes it. */
+  maxDiscount?: number | null
+  minSubtotal?: number
+  startsOn?: string | null
+  endsOn?: string | null
+  usageLimit?: number | null
+  perCustomerLimit?: number
+  isActive?: boolean
+}
+
+export const couponsApi = {
+  list: (params: { page?: number; limit?: number; q?: string; state?: CouponState }) =>
+    api<Paginated<Coupon>>('/coupons', { query: { ...params } }),
+  create: (body: CouponInput) => api<{ coupon: Coupon }>('/coupons', { method: 'POST', body }),
+  update: (id: string, body: Partial<CouponInput>) => api<{ coupon: Coupon }>(`/coupons/${id}`, { method: 'PATCH', body }),
+  remove: (id: string) => api<void>(`/coupons/${id}`, { method: 'DELETE' }),
 }

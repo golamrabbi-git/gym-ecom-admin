@@ -1,4 +1,4 @@
-import { FolderTree, History, Package, ReceiptText, Store, Tags, LayoutDashboard, Settings, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
+import { FolderTree, History, TicketPercent, Package, ReceiptText, Store, Tags, LayoutDashboard, Settings, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   to: string
@@ -12,6 +12,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/orders', label: 'Orders', icon: ReceiptText, permission: 'orders:read' },
+  { to: '/coupons', label: 'Coupons', icon: TicketPercent, permission: 'coupons:read' },
   { to: '/users', label: 'Users', icon: Users, permission: 'users:read' },
   { to: '/products', label: 'Products', icon: Package, permission: 'products:read' },
   { to: '/stock-history', label: 'Stock history', icon: History, permission: 'products:read' },
