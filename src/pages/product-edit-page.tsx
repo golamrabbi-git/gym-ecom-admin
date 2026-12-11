@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { ArrowLeft, Copy, Loader2, Plus, Trash2, X } from 'lucide-react'
 import { useAuth } from '@/lib/auth-context'
 import { categoryOptions } from '@/lib/category-options'
-import { brandsApi, categoriesApi, productsApi, type ProductInput } from '@/lib/endpoints'
+import { brandsApi, categoriesApi, productsApi, reportsApi, type ProductInput } from '@/lib/endpoints'
 import { errorMessage, fieldErrors, formatTaka } from '@/lib/format'
 import type { Product } from '@/lib/types'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { StockMovementsTable } from '@/components/stock-movements-table'
 import { ProductImages } from './product-images'
 import { ProductStatusBadge } from './products-page'
 
@@ -40,6 +41,9 @@ const variantSchema = z.object({
   price: wholeNumber('Price'),
   compareAtPrice: z.string().trim().regex(/^\d*$/, 'Whole number'),
   stock: wholeNumber('Stock'),
+  // The stock when the editor was opened (existing variants). The API applies the change against the
+  // current stock, so orders placed while the page was open aren't undone by saving.
+  stockWas: z.number().optional(),
   isActive: z.boolean(),
 })
 
@@ -111,6 +115,7 @@ const toFormValues = (p?: Product): FormValues => ({
         price: String(v.price),
         compareAtPrice: v.compareAtPrice === null ? '' : String(v.compareAtPrice),
         stock: String(v.stock),
+        stockWas: v.stock,
         isActive: v.isActive,
       }))
     : [emptyVariant()],
@@ -133,6 +138,7 @@ const toInput = (v: FormValues, editing: boolean): ProductInput => ({
     price: Number(x.price),
     compareAtPrice: x.compareAtPrice ? Number(x.compareAtPrice) : null,
     stock: Number(x.stock),
+    ...(x.id && x.stockWas !== undefined && { stockWas: x.stockWas }),
     isActive: x.isActive,
   })),
 })
@@ -203,6 +209,8 @@ function ProductForm({ product }: { product?: Product }) {
   const setProduct = (p: Product) => {
     queryClient.setQueryData(['products', 'detail', p.id], { product: p })
     void queryClient.invalidateQueries({ queryKey: ['products', 'list'] })
+    void queryClient.invalidateQueries({ queryKey: ['stock-movements'] })
+    void queryClient.invalidateQueries({ queryKey: ['reports'] })
   }
 
   const onSubmit = async (values: FormValues) => {
@@ -479,6 +487,8 @@ function ProductForm({ product }: { product?: Product }) {
               </div>
             </CardContent>
           </Card>
+
+          {product && <RecentStock productId={product.id} />}
         </div>
 
         {/* Side column */}
@@ -592,5 +602,37 @@ function ProductForm({ product }: { product?: Product }) {
         </div>
       </div>
     </form>
+  )
+}
+
+/** The product's latest stock changes, with a link to its full history. */
+function RecentStock({ productId }: { productId: string }) {
+  const { data, isPending } = useQuery({
+    queryKey: ['stock-movements', { product: productId, limit: 8 }],
+    queryFn: () => reportsApi.movements({ product: productId, limit: 8 }),
+  })
+  return (
+    <Card>
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-col gap-1.5">
+          <CardTitle>Recent stock changes</CardTitle>
+          <CardDescription>Orders, cancellations, returns and edits</CardDescription>
+        </div>
+        {!!data?.total && (
+          <Button asChild variant="outline" size="sm">
+            <Link to={`/stock-history?product=${productId}`}>View all {data.total}</Link>
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent className="px-0">
+        {isPending ? (
+          <Skeleton className="mx-6 h-24" />
+        ) : !data?.data.length ? (
+          <p className="px-6 text-sm text-muted-foreground">No stock changes recorded yet.</p>
+        ) : (
+          <StockMovementsTable rows={data.data} showProduct={false} />
+        )}
+      </CardContent>
+    </Card>
   )
 }

@@ -8,6 +8,10 @@ import type {
   Category,
   CategoryNode,
   DeliveryRates,
+  MovementReason,
+  SalesReport,
+  StockLevels,
+  StockMovement,
   StoreSettings,
   Order,
   OrderList,
@@ -106,8 +110,11 @@ export const brandsApi = {
   removeLogo: (id: string) => api<{ brand: Brand }>(`/brands/${id}/logo`, { method: 'DELETE' }),
 }
 
-/** A variant as sent to the API: `id` keeps an existing variant (omit it for a new one). */
-export type VariantInput = Omit<ProductVariant, 'id'> & { id?: string }
+/**
+ * A variant as sent to the API: `id` keeps an existing variant (omit it for a new one). `stockWas` is
+ * the stock the editor loaded; the API applies (stock - stockWas) to the current stock.
+ */
+export type VariantInput = Omit<ProductVariant, 'id'> & { id?: string; stockWas?: number }
 
 export interface ProductInput {
   title: string
@@ -189,4 +196,25 @@ export const settingsApi = {
   get: () => api<{ settings: StoreSettings }>('/settings'),
   /** Only the rates sent change. Applies to orders placed afterwards. */
   updateDelivery: (body: Partial<DeliveryRates>) => api<{ settings: StoreSettings }>('/settings/delivery', { method: 'PATCH', body }),
+}
+
+// ---- Reports and stock history ----
+
+export interface StockMovementParams {
+  page?: number
+  limit?: number
+  /** SKU, product title or order number. */
+  q?: string
+  product?: string
+  variant?: string
+  reason?: MovementReason
+  /** YYYY-MM-DD, Dhaka time; `to` is inclusive. */
+  from?: string
+  to?: string
+}
+
+export const reportsApi = {
+  sales: () => api<SalesReport>('/reports/sales'),
+  stock: () => api<StockLevels>('/reports/stock'),
+  movements: (params: StockMovementParams) => api<Paginated<StockMovement>>('/stock-movements', { query: { ...params } }),
 }

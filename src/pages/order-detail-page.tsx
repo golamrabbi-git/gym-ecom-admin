@@ -228,6 +228,8 @@ function useUpdateOrder(order: Order) {
       queryClient.setQueryData(['orders', 'one', order.number], updated)
       void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] })
       void queryClient.invalidateQueries({ queryKey: ['products'] }) // stock may have changed
+      void queryClient.invalidateQueries({ queryKey: ['stock-movements'] })
+      void queryClient.invalidateQueries({ queryKey: ['reports'] })
     },
   })
 }

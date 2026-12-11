@@ -199,3 +199,56 @@ export interface StoreSettings {
   updatedAt: string | null
   updatedBy: { id: string | null; name: string } | null
 }
+
+// ---- Reports ----
+
+export interface SalesTotals {
+  /** Orders not cancelled or returned. */
+  orders: number
+  revenue: number
+  itemsSold: number
+  averageOrder: number
+  /** Paid so far (cash collected). */
+  collected: number
+  cancelled: number
+}
+
+export interface SalesReport {
+  timezone: string
+  today: SalesTotals
+  last7Days: SalesTotals
+  last30Days: SalesTotals
+  /** One row per day (YYYY-MM-DD, Dhaka), oldest first, 30 days. */
+  daily: { date: string; orders: number; revenue: number }[]
+  bestSellers: { productId: string; title: string; image: string | null; quantity: number; revenue: number; orders: number }[]
+  openOrders: { pending: number; confirmed: number; processing: number; shipped: number }
+}
+
+export interface StockLevels {
+  /** Variants at or below this count are "low". */
+  threshold: number
+  lowCount: number
+  outCount: number
+  /** Lowest first, up to 10. */
+  variants: { productId: string; variantId: string; title: string; image: string | null; sku: string; weight: string; flavour: string; stock: number }[]
+}
+
+export type MovementReason = 'order' | 'order_cancelled' | 'order_returned' | 'adjustment' | 'variant_removed'
+
+export interface StockMovement {
+  id: string
+  productId: string
+  variantId: string
+  title: string
+  sku: string
+  weight: string
+  flavour: string
+  /** + added, - removed. */
+  change: number
+  stockAfter: number
+  reason: MovementReason
+  orderNumber: string | null
+  note: string | null
+  by: { kind: 'customer' | 'admin' | 'system'; id: string | null; name: string | null }
+  createdAt: string
+}

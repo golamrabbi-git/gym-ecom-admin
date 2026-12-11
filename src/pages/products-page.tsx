@@ -86,7 +86,12 @@ export function ProductsPage() {
   })
   const catOptions = useMemo(() => categoryOptions(tree?.categories ?? []), [tree])
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['products'] })
+  const invalidate = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['products'] }),
+      queryClient.invalidateQueries({ queryKey: ['stock-movements'] }),
+      queryClient.invalidateQueries({ queryKey: ['reports'] }),
+    ])
 
   const update = useMutation({
     mutationFn: ({ id, body }: { id: string; body: Parameters<typeof productsApi.update>[1] }) => productsApi.update(id, body),
