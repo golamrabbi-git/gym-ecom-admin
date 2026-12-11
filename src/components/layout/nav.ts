@@ -1,4 +1,4 @@
-import { FolderTree, Package, Tags, LayoutDashboard, Settings, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
+import { FolderTree, Package, ReceiptText, Tags, LayoutDashboard, Settings, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   to: string
@@ -11,6 +11,7 @@ export interface NavItem {
 // Add new sections here; the sidebar and route guards read the same permissions.
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/orders', label: 'Orders', icon: ReceiptText, permission: 'orders:read' },
   { to: '/users', label: 'Users', icon: Users, permission: 'users:read' },
   { to: '/products', label: 'Products', icon: Package, permission: 'products:read' },
   { to: '/categories', label: 'Categories', icon: FolderTree, permission: 'categories:read' },

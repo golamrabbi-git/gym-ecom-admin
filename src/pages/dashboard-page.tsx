@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { ShieldCheck, UserX, Users } from 'lucide-react'
+import { Link } from 'react-router'
+import { ClipboardCheck, ShieldCheck, UserX, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '@/lib/auth-context'
-import { adminsApi, usersApi } from '@/lib/endpoints'
+import { adminsApi, ordersApi, usersApi } from '@/lib/endpoints'
 import { roleLabel } from '@/lib/format'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -35,6 +36,12 @@ export function DashboardPage() {
     enabled: canUsers,
   })
   const admins = useQuery({ queryKey: ['admins', 'count'], queryFn: () => adminsApi.list({ limit: 1 }), enabled: canAdmins })
+  const canOrders = can('orders:read')
+  const pending = useQuery({
+    queryKey: ['orders', 'list', 'count', 'pending'],
+    queryFn: () => ordersApi.list({ limit: 1, status: 'pending' }),
+    enabled: canOrders,
+  })
 
   if (!admin) return null
 
@@ -45,8 +52,13 @@ export function DashboardPage() {
         <p className="text-sm text-muted-foreground">Signed in as {roleLabel(admin.role)}.</p>
       </div>
 
-      {(canUsers || canAdmins) && (
+      {(canUsers || canAdmins || canOrders) && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {canOrders && (
+            <Link to="/orders" className="rounded-xl transition-opacity hover:opacity-80">
+              <StatCard label="Orders to confirm" icon={ClipboardCheck} value={pending.data?.total} loading={pending.isPending} />
+            </Link>
+          )}
           {canUsers && <StatCard label="Users" icon={Users} value={users.data?.total} loading={users.isPending} />}
           {canUsers && (
             <StatCard label="Suspended users" icon={UserX} value={suspended.data?.total} loading={suspended.isPending} />

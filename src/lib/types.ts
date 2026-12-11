@@ -112,3 +112,73 @@ export interface Product {
   createdAt: string
   updatedAt: string
 }
+
+// ---- Orders ----
+
+export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'returned'
+export type PaymentStatus = 'unpaid' | 'paid' | 'refunded'
+
+export interface OrderAddress {
+  name: string
+  phone: string
+  division: string
+  district: string
+  area: string
+  street: string
+  note: string | null
+}
+
+export interface OrderItem {
+  productId: string
+  variantId: string
+  title: string
+  slug: string
+  image: string | null
+  sku: string
+  weight: string
+  flavour: string
+  unitPrice: number
+  compareAtPrice: number | null
+  quantity: number
+  lineTotal: number
+}
+
+export interface OrderEvent {
+  type: 'placed' | 'status' | 'payment' | 'tracking' | 'note'
+  status: OrderStatus | null
+  paymentStatus: PaymentStatus | null
+  trackingNumber: string | null
+  note: string | null
+  by: { kind: 'customer' | 'admin' | 'system'; id: string | null; name: string | null }
+  at: string
+}
+
+export interface Order {
+  id: string
+  number: string
+  userId: string
+  customer: { name: string; phone: string; email: string | null }
+  status: OrderStatus
+  paymentStatus: PaymentStatus
+  paymentMethod: 'cod'
+  items: OrderItem[]
+  itemCount: number
+  address: OrderAddress
+  subtotal: number
+  deliveryCharge: number
+  discount: number
+  total: number
+  trackingNumber: string | null
+  stockReturned: boolean
+  history: OrderEvent[]
+  /** Statuses staff can move it to from here. */
+  nextStatuses: OrderStatus[]
+  nextPaymentStatuses: PaymentStatus[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface OrderList extends Paginated<Order> {
+  /** Orders matching the other filters, per status (for the tabs). */
+  statusCounts: Record<OrderStatus, number>
+}

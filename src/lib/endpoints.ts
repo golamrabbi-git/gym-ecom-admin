@@ -7,6 +7,10 @@ import type {
   Brand,
   Category,
   CategoryNode,
+  Order,
+  OrderList,
+  OrderStatus,
+  PaymentStatus,
   Paginated,
   Product,
   ProductImage,
@@ -144,4 +148,35 @@ export const productsApi = {
     api<{ product: Product }>(`/products/${id}/images`, { method: 'PATCH', body: { images } }),
   removeImage: (id: string, index: number) =>
     api<{ product: Product }>(`/products/${id}/images/${index}`, { method: 'DELETE' }),
+}
+
+// ---- Orders ----
+
+export interface OrderListParams {
+  page?: number
+  limit?: number
+  /** Order number, customer or recipient name, or phone. */
+  q?: string
+  status?: OrderStatus
+  paymentStatus?: PaymentStatus
+  /** YYYY-MM-DD, Dhaka time; `to` is inclusive. */
+  from?: string
+  to?: string
+}
+
+export interface OrderUpdate {
+  status?: OrderStatus
+  paymentStatus?: PaymentStatus
+  /** null removes it. */
+  trackingNumber?: string | null
+  note?: string
+  /** With status "returned": put the items back in stock. */
+  restock?: boolean
+}
+
+export const ordersApi = {
+  list: (params: OrderListParams) => api<OrderList>('/orders', { query: { ...params } }),
+  get: (number: string) => api<{ order: Order }>(`/orders/${encodeURIComponent(number)}`),
+  update: (number: string, body: OrderUpdate) =>
+    api<{ order: Order }>(`/orders/${encodeURIComponent(number)}`, { method: 'PATCH', body }),
 }
