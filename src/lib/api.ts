@@ -1,6 +1,7 @@
 import type { AccessToken, FieldError } from './types'
 
-const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:5050').replace(/\/+$/, '')
+// Unset in production builds: the site calls its own /api, which vercel.json forwards to the API.
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:5050' : '')).replace(/\/+$/, '')
 const BASE = `${API_URL}/api/admin`
 
 export class ApiError extends Error {
