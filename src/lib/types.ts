@@ -182,3 +182,20 @@ export interface OrderList extends Paginated<Order> {
   /** Orders matching the other filters, per status (for the tabs). */
   statusCounts: Record<OrderStatus, number>
 }
+
+// ---- Store settings ----
+
+export interface DeliveryRates {
+  /** Whole taka, for addresses in Dhaka district. */
+  insideDhaka: number
+  outsideDhaka: number
+  /** Subtotal from which delivery is free; 0 = off. */
+  freeOver: number
+}
+
+export interface StoreSettings {
+  delivery: DeliveryRates
+  /** null until someone saves the settings (the API's defaults apply). */
+  updatedAt: string | null
+  updatedBy: { id: string | null; name: string } | null
+}

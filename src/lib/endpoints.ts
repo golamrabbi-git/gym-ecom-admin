@@ -7,6 +7,8 @@ import type {
   Brand,
   Category,
   CategoryNode,
+  DeliveryRates,
+  StoreSettings,
   Order,
   OrderList,
   OrderStatus,
@@ -179,4 +181,12 @@ export const ordersApi = {
   get: (number: string) => api<{ order: Order }>(`/orders/${encodeURIComponent(number)}`),
   update: (number: string, body: OrderUpdate) =>
     api<{ order: Order }>(`/orders/${encodeURIComponent(number)}`, { method: 'PATCH', body }),
+}
+
+// ---- Store settings ----
+
+export const settingsApi = {
+  get: () => api<{ settings: StoreSettings }>('/settings'),
+  /** Only the rates sent change. Applies to orders placed afterwards. */
+  updateDelivery: (body: Partial<DeliveryRates>) => api<{ settings: StoreSettings }>('/settings/delivery', { method: 'PATCH', body }),
 }

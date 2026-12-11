@@ -12,6 +12,7 @@ import { NotFoundPage } from '@/pages/not-found-page'
 import { OrderDetailPage } from '@/pages/order-detail-page'
 import { OrdersPage } from '@/pages/orders-page'
 import { SettingsPage } from '@/pages/settings-page'
+import { StoreSettingsPage } from '@/pages/store-settings-page'
 import { UsersPage } from '@/pages/users-page'
 
 const router = createBrowserRouter([
@@ -85,6 +86,14 @@ const router = createBrowserRouter([
         element: (
           <RequirePermission permission="admins:read">
             <AdminsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'store-settings',
+        element: (
+          <RequirePermission permission="settings:read">
+            <StoreSettingsPage />
           </RequirePermission>
         ),
       },
