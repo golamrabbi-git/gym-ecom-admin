@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useTheme } from 'next-themes'
-import { LogOut, Menu, Moon, PanelsTopLeft, Settings, Sun } from 'lucide-react'
+import { LogOut, Menu, Moon, PanelsTopLeft, Sun, UserCog } from 'lucide-react'
 import { useAuth } from '@/lib/auth-context'
 import { initials, roleLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { NAV_ITEMS } from './nav'
+import { ACCOUNT_ITEM, NAV_GROUPS, NAV_ITEMS, type NavItem } from './nav'
 
 function Brand() {
   return (
@@ -27,28 +27,53 @@ function Brand() {
   )
 }
 
+function NavItemLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
+  const { to, label, icon: Icon } = item
+  return (
+    <NavLink
+      to={to}
+      end={to === '/'}
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        cn(
+          'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+          isActive ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+        )
+      }
+    >
+      <Icon className="size-4" />
+      {label}
+    </NavLink>
+  )
+}
+
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { can } = useAuth()
+  const groups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.permission || can(item.permission)),
+  })).filter((group) => group.items.length > 0)
+
   return (
-    <nav className="flex flex-col gap-1 px-2">
-      {NAV_ITEMS.filter((item) => !item.permission || can(item.permission)).map(({ to, label, icon: Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={to === '/'}
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            cn(
-              'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-              isActive ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-            )
-          }
-        >
-          <Icon className="size-4" />
-          {label}
-        </NavLink>
-      ))}
-    </nav>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <nav className="flex-1 space-y-4 overflow-y-auto px-2 pb-4" aria-label="Main">
+        {groups.map((group, i) => (
+          <div key={group.label ?? i} className="flex flex-col gap-1">
+            {group.label && (
+              <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground/70">
+                {group.label}
+              </p>
+            )}
+            {group.items.map((item) => (
+              <NavItemLink key={item.to} item={item} onNavigate={onNavigate} />
+            ))}
+          </div>
+        ))}
+      </nav>
+      <div className="border-t p-2">
+        <NavItemLink item={ACCOUNT_ITEM} onNavigate={onNavigate} />
+      </div>
+    </div>
   )
 }
 
@@ -84,7 +109,7 @@ function UserMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <NavLink to="/settings">
-            <Settings /> Settings
+            <UserCog /> My account
           </NavLink>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={logout}>
@@ -102,7 +127,7 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-svh bg-background text-foreground">
-      <aside className="hidden w-60 shrink-0 border-r bg-sidebar md:block">
+      <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col border-r bg-sidebar md:flex">
         <Brand />
         <SidebarNav />
       </aside>
@@ -115,7 +140,7 @@ export function AppLayout() {
                 <Menu />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-60 p-0">
+            <SheetContent side="left" className="flex w-60 flex-col gap-0 p-0">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <Brand />
               <SidebarNav onNavigate={() => setMobileOpen(false)} />
